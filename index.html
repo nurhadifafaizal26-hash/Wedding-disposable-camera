@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hadifa & Farid | Wedding Camera</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #e9dfce;
+  color: #39352e;
+  font-family: Georgia, serif;
+  text-align: center;
+}
+.container {
+  max-width: 440px;
+  margin: auto;
+  padding: 30px 22px;
+}
+h1 { font-size: 34px; font-weight: normal; margin-bottom: 5px; }
+.subtitle { letter-spacing: 3px; font-size: 11px; }
+.camera {
+  background: #292823;
+  padding: 17px;
+  border-radius: 25px;
+  margin: 28px auto;
+  box-shadow: 0 12px 25px #0003;
+}
+.lens {
+  width: 155px;
+  height: 155px;
+  border: 12px solid #77746a;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a8b4ad 0%, #283c42 45%, #111 75%);
+  margin: 10px auto 20px;
+  box-shadow: inset 0 0 15px #000;
+}
+.camera-label { color: #e8dfce; letter-spacing: 3px; font-size: 12px; }
+button, .upload {
+  border: none;
+  background: #635b4b;
+  color: white;
+  padding: 14px 22px;
+  border-radius: 30px;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 8px;
+}
+button:disabled { opacity: .5; }
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #c5b9a6;
+  background: #f8f3e9;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 15px;
+}
+video {
+  width: 100%;
+  border-radius: 12px;
+  background: #222;
+  margin-top: 12px;
+}
+canvas { display:none; }
+#preview {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 7px;
+  margin-top: 15px;
+}
+#preview img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.note { font-size: 12px; line-height: 1.7; color: #766d60; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<p class="subtitle">THE WEDDING OF</p>
+<h1>Hadifa & Farid</h1>
+<p class="subtitle">OUR LITTLE MOMENTS · 2027</p>
+
+<div class="camera">
+  <div class="lens"></div>
+  <p class="camera-label">VINTAGE FILM CAMERA</p>
+</div>
+
+<input id="guest" placeholder="Your name">
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<button id="start">OPEN CAMERA</button>
+<button id="capture" disabled>TAKE PHOTO</button>
+<button id="flash">FLASH: OFF</button>
+
+<p id="status" class="note">Enter your name and open the camera.</p>
+<p id="count" class="note">Photos: 0 / 15</p>
+
+<div id="preview"></div>
+
+<button id="download">DOWNLOAD MY PHOTOS</button>
+
+<p class="note">
+Thank you for capturing our special day.<br>
+Every little moment means a lot to us. ♡
+</p>
+
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const preview = document.getElementById('preview');
+
+let photos = [];
+let stream = null;
+let flashOn = false;
+
+document.getElementById('start').onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
+    video.srcObject = stream;
+    document.getElementById('capture').disabled = false;
+    document.getElementById('status').textContent =
+      "Camera ready! Let's capture some memories.";
+  } catch (e) {
+    document.getElementById('status').textContent =
+      "Please allow camera access and try again.";
+  }
+};
+
+document.getElementById('flash').onclick = () => {
+  flashOn = !flashOn;
+  document.getElementById('flash').textContent =
+    flashOn ? "FLASH: ON" : "FLASH: OFF";
+};
+
+document.getElementById('capture').onclick = () => {
+  const guest = document.getElementById('guest').value.trim();
+
+  if (!guest) {
+    alert("Please enter your name first!");
+    return;
+  }
+
+  if (photos.length >= 15) {
+    alert("You've reached your 15 photo limit!");
+    return;
+  }
+
+  if (!video.videoWidth) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  ctx.filter = "contrast(1.12) saturate(0.82) sepia(0.12)";
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.filter = "none";
+
+  if (flashOn) {
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  const photo = canvas.toDataURL("image/jpeg", 0.88);
+  photos.push(photo);
+
+  const img = document.createElement('img');
+  img.src = photo;
+  preview.appendChild(img);
+
+  document.getElementById('count').textContent =
+    `Photos: ${photos.length} / 15`;
+};
+
+document.getElementById('download').onclick = () => {
+  if (!photos.length) {
+    alert("Take some photos first!");
+    return;
+  }
+
+  const guest = document.getElementById('guest').value.trim()
+    .replace(/[^a-z0-9_-]/gi, '_') || 'Guest';
+
+  photos.forEach((photo, i) => {
+    const link = document.createElement('a');
+    link.href = photo;
+    link.download = `${guest}_photo_${i + 1}.jpg`;
+    link.click();
+  });
+};
+</script>
+</body>
+</html>
